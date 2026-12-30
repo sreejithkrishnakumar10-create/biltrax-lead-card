@@ -18,7 +18,6 @@
     .font-serif-card {
       font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
     }
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -84,30 +83,29 @@
             <div id="dropZonePreview" class="hidden flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <img id="miniThumb" src="" alt="Preview" class="w-10 h-10 object-cover rounded border border-slate-200 shrink-0" />
-                <span class="text-xs text-slate-700 font-medium truncate">Image loaded</span>
+                <div class="text-left min-w-0">
+                  <div class="text-xs text-slate-700 font-medium truncate">Image loaded</div>
+                  <div id="orientationBadge" class="text-[11px] text-blue-600 font-medium">Auto-detecting...</div>
+                </div>
               </div>
               <button type="button" onclick="removeImage(event)" class="text-xs text-red-600 hover:underline px-2 py-1 shrink-0">Remove</button>
             </div>
           </div>
-          <div class="flex items-center justify-between mt-2">
-            <span class="text-[11px] text-slate-500">Image fit:</span>
-            <div class="inline-flex rounded-md border border-slate-200 p-0.5 bg-slate-50 text-[11px]">
-              <button type="button" id="fitCoverBtn" onclick="setImageFit('cover')" class="px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm">Cover</button>
-              <button type="button" id="fitContainBtn" onclick="setImageFit('contain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Contain</button>
-            </div>
-          </div>
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            Portrait images automatically go on the <strong>left side</strong>; landscape images go on the <strong>top</strong> at their true aspect ratio (no stretching).
+          </p>
         </div>
 
         <!-- Fields -->
         <div class="grid grid-cols-1 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Project</label>
-            <input type="text" id="fieldProject" oninput="updatePreview()" placeholder="e.g. Chathamkulam Swarga" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" id="fieldProject" oninput="updatePreview()" placeholder="e.g. SNR Esha, Pallichal" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
 
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Project Details</label>
-            <input type="text" id="fieldDetails" oninput="updatePreview()" placeholder="e.g. 8 Villa Project or 8 floor apartment" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" id="fieldDetails" oninput="updatePreview()" placeholder="e.g. 2 Basements + Ground Floor + 9 Upper Floors" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
 
           <div>
@@ -184,24 +182,24 @@
       <!-- Right: Live Preview & Export Actions -->
       <div class="lg:col-span-7 flex flex-col items-center">
         <!-- Export Bar -->
-        <div class="w-full max-w-[540px] flex flex-wrap items-center justify-between gap-2 mb-3">
-          <button type="button" onclick="downloadPNG()" class="flex-1 sm:flex-none px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+        <div class="w-full flex flex-wrap items-center justify-center gap-2 mb-3">
+          <button type="button" onclick="downloadPNG()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
             </svg>
             Download PNG
           </button>
-          <button type="button" onclick="copyImage()" class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+          <button type="button" onclick="copyImage()" class="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
             Copy Image
           </button>
-          <button type="button" onclick="copyWhatsAppText()" class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+          <button type="button" onclick="copyWhatsAppText()" class="px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
             Copy WhatsApp Text
           </button>
         </div>
 
         <!-- Card Capture Container -->
-        <div class="w-full max-w-[540px] overflow-x-auto pb-4">
-          <div id="cardCapture" class="w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200">
+        <div class="w-full overflow-x-auto pb-4 flex justify-center">
+          <div id="cardCapture" class="bg-white rounded-xl overflow-hidden shadow-md border border-slate-200">
             <!-- Dynamically rendered by updatePreview() -->
           </div>
         </div>
@@ -293,14 +291,15 @@
     const SETTINGS_KEY = 'lead_card_settings_v1';
 
     let currentImageData = '';
-    let currentImageFit = 'cover';
+    let currentImageWidth = 0;
+    let currentImageHeight = 0;
+    let isPortraitImage = false;
     let currentTheme = 'minimal';
     let editingLeadId = null;
 
     let savedLeads = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
 
-    // Initialize
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('configEmail').value = settings.email || '';
       document.getElementById('configWebhook').value = settings.webhook || '';
@@ -334,43 +333,48 @@
       if (!isEditor) renderSavedLeads();
     }
 
-    // Image handling
+    // Image loading with automatic orientation detection
+    function setImageFromDataUrl(dataUrl, notify = true) {
+      const img = new Image();
+      img.onload = () => {
+        currentImageData = dataUrl;
+        currentImageWidth = img.naturalWidth;
+        currentImageHeight = img.naturalHeight;
+        isPortraitImage = img.naturalHeight > img.naturalWidth;
+
+        document.getElementById('dropZonePlaceholder').classList.add('hidden');
+        document.getElementById('dropZonePreview').classList.remove('hidden');
+        document.getElementById('miniThumb').src = dataUrl;
+        document.getElementById('orientationBadge').textContent = isPortraitImage
+          ? `Portrait (${img.naturalWidth}×${img.naturalHeight}) → Left layout`
+          : `Landscape (${img.naturalWidth}×${img.naturalHeight}) → Top layout`;
+
+        updatePreview();
+        if (notify) showToast(isPortraitImage ? 'Portrait image → placed on left' : 'Landscape image → placed on top');
+      };
+      img.src = dataUrl;
+    }
+
     function processImageFile(file) {
       if (!file || !file.type.startsWith('image/')) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
-        currentImageData = e.target.result;
-        document.getElementById('dropZonePlaceholder').classList.add('hidden');
-        document.getElementById('dropZonePreview').classList.remove('hidden');
-        document.getElementById('miniThumb').src = currentImageData;
-        updatePreview();
-        showToast('Image added');
-      };
+      reader.onload = (e) => setImageFromDataUrl(e.target.result, true);
       reader.readAsDataURL(file);
     }
 
     function handleImageUpload(event) {
-      const file = event.target.files[0];
-      processImageFile(file);
+      processImageFile(event.target.files[0]);
     }
 
     function removeImage(event) {
       event.stopPropagation();
       currentImageData = '';
+      currentImageWidth = 0;
+      currentImageHeight = 0;
+      isPortraitImage = false;
       document.getElementById('imageInput').value = '';
       document.getElementById('dropZonePlaceholder').classList.remove('hidden');
       document.getElementById('dropZonePreview').classList.add('hidden');
-      updatePreview();
-    }
-
-    function setImageFit(fit) {
-      currentImageFit = fit;
-      document.getElementById('fitCoverBtn').className = fit === 'cover'
-        ? 'px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm'
-        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
-      document.getElementById('fitContainBtn').className = fit === 'contain'
-        ? 'px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm'
-        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
       updatePreview();
     }
 
@@ -389,8 +393,7 @@
         });
       });
       zone.addEventListener('drop', (e) => {
-        const file = e.dataTransfer.files[0];
-        processImageFile(file);
+        processImageFile(e.dataTransfer.files[0]);
       });
     }
 
@@ -399,8 +402,7 @@
         const items = (e.clipboardData || e.originalEvent.clipboardData).items;
         for (const item of items) {
           if (item.type.indexOf('image') === 0) {
-            const file = item.getAsFile();
-            processImageFile(file);
+            processImageFile(item.getAsFile());
             break;
           }
         }
@@ -451,11 +453,6 @@
     function updatePreview() {
       const d = getFormData();
       const card = document.getElementById('cardCapture');
-      const fitClass = currentImageFit === 'contain' ? 'object-contain bg-slate-100' : 'object-cover';
-
-      const imgHtml = currentImageData
-        ? `<img src="${currentImageData}" alt="Project" class="w-full h-72 ${fitClass} block" />`
-        : `<div class="w-full h-56 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">No image pasted yet</div>`;
 
       const rows = [
         ['Project', d.project || '—'],
@@ -471,52 +468,80 @@
         rows.push(['Assigned To', d.salesperson]);
       }
 
+      // Build details HTML depending on theme
+      let detailsHtml = '';
       if (currentTheme === 'compact') {
-        card.className = 'w-[520px] mx-auto bg-white p-5 border border-slate-200 shadow-sm font-serif-card';
-        card.innerHTML = `
-          <div class="mb-4 overflow-hidden bg-slate-100">
-            ${currentImageData
-              ? `<img src="${currentImageData}" alt="Project" class="w-full max-h-80 ${fitClass} block" />`
-              : `<div class="w-full h-52 flex items-center justify-center text-slate-400 text-xs font-sans">No image pasted yet</div>`}
-          </div>
-          <div class="space-y-1.5 text-[14px] leading-snug text-slate-900">
+        detailsHtml = `
+          <div class="space-y-1.5 text-[14px] leading-snug text-slate-900 font-serif-card">
             ${rows.map(([k, v]) => `<div><span class="font-bold">${esc(k)}:</span> ${esc(v).replace(/\n/g, '<br>')}</div>`).join('')}
           </div>
         `;
       } else if (currentTheme === 'navy') {
-        card.className = 'w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200';
+        detailsHtml = `
+          <div class="divide-y divide-slate-100 text-[13px]">
+            ${rows.map(([k, v]) => `
+              <div class="py-2 flex gap-3 items-start">
+                <span class="w-36 shrink-0 font-semibold text-slate-900">${esc(k)}</span>
+                <span class="flex-1 text-slate-700">${k === 'Current Status' && d.status
+                  ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-medium">${esc(v)}</span>`
+                  : esc(v).replace(/\n/g, '<br>')}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        detailsHtml = `
+          <div class="divide-y divide-slate-100 text-[13px]">
+            ${rows.map(([k, v]) => `
+              <div class="py-2 flex gap-3 items-start">
+                <span class="w-36 shrink-0 font-medium text-slate-500">${esc(k)}</span>
+                <span class="flex-1 font-medium text-slate-900">${k === 'Current Status' && d.status
+                  ? `<span class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">${esc(v)}</span>`
+                  : esc(v).replace(/\n/g, '<br>')}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // PORTRAIT LAYOUT: Image on LEFT in its natural aspect ratio, details on RIGHT
+      if (currentImageData && isPortraitImage) {
+        card.className = currentTheme === 'compact'
+          ? 'w-[800px] bg-white p-5 border border-slate-200 shadow-sm shrink-0'
+          : 'w-[800px] bg-white rounded-xl overflow-hidden shadow-md border border-slate-200 shrink-0';
+
+        const topBar = currentTheme === 'navy' ? '<div class="h-2.5 bg-slate-900 w-full"></div>' : '';
         card.innerHTML = `
-          <div class="h-2.5 bg-slate-900 w-full"></div>
-          ${imgHtml}
-          <div class="p-5 bg-white">
-            <div class="divide-y divide-slate-100 text-[13px]">
-              ${rows.map(([k, v]) => `
-                <div class="py-2 flex gap-3 items-start">
-                  <span class="w-40 shrink-0 font-semibold text-slate-900">${esc(k)}</span>
-                  <span class="flex-1 text-slate-700">${k === 'Current Status' && d.status
-                    ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-medium">${esc(v)}</span>`
-                    : esc(v).replace(/\n/g, '<br>')}</span>
-                </div>
-              `).join('')}
+          ${topBar}
+          <div class="flex flex-row items-center bg-white">
+            <div class="w-[330px] shrink-0 bg-slate-50 flex items-center justify-center">
+              <img src="${currentImageData}" alt="Project" style="width:100%;height:auto;display:block;" />
+            </div>
+            <div class="flex-1 p-6">
+              ${detailsHtml}
             </div>
           </div>
         `;
       } else {
-        // Clean Minimal
-        card.className = 'w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200';
+        // LANDSCAPE / SQUARE / NO IMAGE LAYOUT: Image on TOP in its natural aspect ratio, details BELOW
+        card.className = currentTheme === 'compact'
+          ? 'w-[520px] bg-white p-5 border border-slate-200 shadow-sm shrink-0'
+          : 'w-[520px] bg-white rounded-xl overflow-hidden shadow-md border border-slate-200 shrink-0';
+
+        const topBar = currentTheme === 'navy' ? '<div class="h-2.5 bg-slate-900 w-full"></div>' : '';
+        const imgBlock = currentImageData
+          ? `<div class="w-full bg-slate-50 ${currentTheme === 'compact' ? 'mb-4' : ''}">
+               <img src="${currentImageData}" alt="Project" style="width:100%;height:auto;display:block;" />
+             </div>`
+          : `<div class="w-full h-48 bg-slate-100 flex items-center justify-center text-slate-400 text-xs ${currentTheme === 'compact' ? 'mb-4' : ''}">
+               No image pasted yet
+             </div>`;
+
         card.innerHTML = `
-          ${imgHtml}
-          <div class="p-5">
-            <div class="divide-y divide-slate-100 text-[13px]">
-              ${rows.map(([k, v]) => `
-                <div class="py-2 flex gap-3 items-start">
-                  <span class="w-40 shrink-0 font-medium text-slate-500">${esc(k)}</span>
-                  <span class="flex-1 font-medium text-slate-900">${k === 'Current Status' && d.status
-                    ? `<span class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">${esc(v)}</span>`
-                    : esc(v).replace(/\n/g, '<br>')}</span>
-                </div>
-              `).join('')}
-            </div>
+          ${topBar}
+          ${imgBlock}
+          <div class="${currentTheme === 'compact' ? '' : 'p-5'}">
+            ${detailsHtml}
           </div>
         `;
       }
@@ -525,7 +550,11 @@
     // Export actions
     async function downloadPNG() {
       const card = document.getElementById('cardCapture');
-      const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const canvas = await html2canvas(card, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
       const link = document.createElement('a');
       const name = (document.getElementById('fieldProject').value.trim() || 'project-lead')
         .toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -538,7 +567,11 @@
     async function copyImage() {
       try {
         const card = document.getElementById('cardCapture');
-        const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const canvas = await html2canvas(card, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
         canvas.toBlob(async (blob) => {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
           showToast('Image copied to clipboard');
@@ -575,12 +608,12 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = 240;
-          const scale = Math.min(1, maxW / img.width);
+          const maxDim = 320;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.7));
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
         };
         img.onerror = () => resolve('');
         img.src = dataUrl;
@@ -621,7 +654,6 @@
       refreshSalespersonOptions();
       showToast('Lead saved');
 
-      // Optional Google Sheets webhook push
       if (settings.webhook && record) {
         fetch(settings.webhook, {
           method: 'POST',
@@ -637,6 +669,9 @@
         .forEach(id => document.getElementById(id).value = '');
       document.getElementById('showSalespersonOnCard').checked = false;
       currentImageData = '';
+      currentImageWidth = 0;
+      currentImageHeight = 0;
+      isPortraitImage = false;
       editingLeadId = null;
       document.getElementById('saveBtnLabel').textContent = 'Save Lead';
       document.getElementById('dropZonePlaceholder').classList.remove('hidden');
@@ -736,10 +771,7 @@
       document.getElementById('fieldSalesperson').value = l.salesperson || '';
       document.getElementById('showSalespersonOnCard').checked = !!l.showSalesperson;
       if (l.thumb) {
-        currentImageData = l.thumb;
-        document.getElementById('dropZonePlaceholder').classList.add('hidden');
-        document.getElementById('dropZonePreview').classList.remove('hidden');
-        document.getElementById('miniThumb').src = l.thumb;
+        setImageFromDataUrl(l.thumb, false);
       }
       editingLeadId = l.id;
       document.getElementById('saveBtnLabel').textContent = 'Update Saved Lead';
@@ -756,7 +788,6 @@
       renderSavedLeads();
     }
 
-    // Storage Modal & Email
     function openStorageModal() {
       document.getElementById('storageModal').classList.remove('hidden');
     }
