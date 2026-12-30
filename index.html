@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Lead Card Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .font-serif-card {
+      font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-4">
+        <span class="font-bold text-slate-900 tracking-tight text-base sm:text-lg">Lead Card</span>
+        <nav class="flex bg-slate-100 p-1 rounded-lg text-sm font-medium">
+          <button id="tabEditorBtn" onclick="switchTab('editor')" class="px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">
+            Editor
+          </button>
+          <button id="tabSavedBtn" onclick="switchTab('saved')" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            Saved Leads
+            <span id="savedCountBadge" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+        </nav>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openStorageModal()" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+          </svg>
+          Storage &amp; Email
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- EDITOR TAB -->
+    <section id="editorTab" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Form Controls -->
+      <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="font-semibold text-slate-800 text-base">Project Details</h2>
+          <button onclick="clearForm()" class="text-xs text-slate-500 hover:text-red-600 font-medium transition">Clear Form</button>
+        </div>
+
+        <!-- Image Upload / Drop / Paste Zone -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Project Image (Upload, Drop, or Press Ctrl+V anywhere)</label>
+          <div id="dropZone" onclick="document.getElementById('imageInput').click()" class="border-2 border-dashed border-slate-300 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/40 transition">
+            <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+            <div id="dropZonePlaceholder" class="text-xs text-slate-500 py-1">
+              Click to select, drag &amp; drop, or paste screenshot (<kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[11px]">Ctrl+V</kbd>)
+            </div>
+            <div id="dropZonePreview" class="hidden flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img id="miniThumb" src="" alt="Preview" class="w-10 h-10 object-cover rounded border border-slate-200 shrink-0" />
+                <span class="text-xs text-slate-700 font-medium truncate">Image loaded</span>
+              </div>
+              <button type="button" onclick="removeImage(event)" class="text-xs text-red-600 hover:underline px-2 py-1 shrink-0">Remove</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-[11px] text-slate-500">Image fit:</span>
+            <div class="inline-flex rounded-md border border-slate-200 p-0.5 bg-slate-50 text-[11px]">
+              <button type="button" id="fitCoverBtn" onclick="setImageFit('cover')" class="px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm">Cover</button>
+              <button type="button" id="fitContainBtn" onclick="setImageFit('contain')" class="px-2 py-0.5 rounded text-slate-600 hover:text-slate-900">Contain</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fields -->
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Project</label>
+            <input type="text" id="fieldProject" oninput="updatePreview()" placeholder="e.g. Chathamkulam Swarga" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Project Details</label>
+            <input type="text" id="fieldDetails" oninput="updatePreview()" placeholder="e.g. 8 Villa Project or 8 floor apartment" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Current Status</label>
+            <input type="text" id="fieldStatus" oninput="updatePreview()" placeholder="e.g. Early Stage" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <button type="button" onclick="setStatus('Early Stage')" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Early Stage</button>
+              <button type="button" onclick="setStatus('Planning')" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Planning</button>
+              <button type="button" onclick="setStatus('Under Construction')" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Under Construction</button>
+              <button type="button" onclick="setStatus('Foundation')" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Foundation</button>
+              <button type="button" onclick="setStatus('Finishing')" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700">Finishing</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Developer Name</label>
+            <input type="text" id="fieldDeveloper" oninput="updatePreview()" placeholder="Developer / Builder company name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Developer Address</label>
+            <textarea id="fieldAddress" rows="2" oninput="updatePreview()" placeholder="Full office address" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Contact Person Name</label>
+              <input type="text" id="fieldContactName" oninput="updatePreview()" placeholder="Name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Designation</label>
+              <input type="text" id="fieldDesignation" oninput="updatePreview()" placeholder="e.g. Purchase Manager" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Contact</label>
+            <input type="text" id="fieldContact" oninput="updatePreview()" placeholder="Phone / Email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- Salesperson Assignment -->
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Salesperson / Assigned To</label>
+            <input type="text" id="fieldSalesperson" list="salespersonList" oninput="updatePreview()" placeholder="Type or pick salesperson name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <datalist id="salespersonList"></datalist>
+            <label class="inline-flex items-center gap-2 mt-2 cursor-pointer select-none">
+              <input type="checkbox" id="showSalespersonOnCard" onchange="updatePreview()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span class="text-xs text-slate-600">Show assigned salesperson on downloaded image</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Theme Selector -->
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Card Theme</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setTheme('minimal')" id="themeMinimalBtn" class="px-2 py-2 text-xs font-medium rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-800 transition">Clean Minimal</button>
+            <button type="button" onclick="setTheme('navy')" id="themeNavyBtn" class="px-2 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Corporate Navy</button>
+            <button type="button" onclick="setTheme('compact')" id="themeCompactBtn" class="px-2 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Compact List</button>
+          </div>
+        </div>
+
+        <!-- Save Lead Button -->
+        <div class="pt-2">
+          <button type="button" onclick="saveCurrentLead()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            <span id="saveBtnLabel">Save Lead</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Live Preview & Export Actions -->
+      <div class="lg:col-span-7 flex flex-col items-center">
+        <!-- Export Bar -->
+        <div class="w-full max-w-[540px] flex flex-wrap items-center justify-between gap-2 mb-3">
+          <button type="button" onclick="downloadPNG()" class="flex-1 sm:flex-none px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Download PNG
+          </button>
+          <button type="button" onclick="copyImage()" class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+            Copy Image
+          </button>
+          <button type="button" onclick="copyWhatsAppText()" class="flex-1 sm:flex-none px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+            Copy WhatsApp Text
+          </button>
+        </div>
+
+        <!-- Card Capture Container -->
+        <div class="w-full max-w-[540px] overflow-x-auto pb-4">
+          <div id="cardCapture" class="w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200">
+            <!-- Dynamically rendered by updatePreview() -->
+          </div>
+        </div>
+
+        <p id="toastMsg" class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full opacity-0 transition-opacity duration-200">
+          Done
+        </p>
+      </div>
+    </section>
+
+    <!-- SAVED LEADS TAB -->
+    <section id="savedTab" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <input type="text" id="filterSearch" oninput="renderSavedLeads()" placeholder="Search project, developer, contact..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64" />
+          <select id="filterSalesperson" onchange="renderSavedLeads()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Salespersons</option>
+          </select>
+          <select id="filterTaskStatus" onchange="renderSavedLeads()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Contacted">Contacted</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+        <button onclick="emailAllLeads()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shrink-0">
+          Email All Summary
+        </button>
+      </div>
+
+      <div id="savedLeadsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- STORAGE & EMAIL MODAL -->
+  <div id="storageModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-semibold text-slate-900">Storage &amp; Email Settings</h3>
+        <button onclick="closeStorageModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-5 max-h-[80vh] overflow-y-auto text-sm">
+
+        <!-- Email Config -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Backup Email ID</label>
+          <div class="flex gap-2">
+            <input type="email" id="configEmail" placeholder="name@example.com" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="saveSettings()" class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800">Save</button>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Used for one-click email backup buttons on each saved lead or the full list.</p>
+        </div>
+
+        <!-- JSON Backup -->
+        <div class="pt-4 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">JSON File Backup</label>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportJSON()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">Export JSON</button>
+            <label class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Google Sheets Webhook -->
+        <div class="pt-4 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Optional: Google Sheets Auto-Sync</label>
+          <input type="url" id="configWebhook" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2" />
+          <div class="flex gap-2 mb-2">
+            <button onclick="saveSettings()" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700">Save Webhook URL</button>
+            <button onclick="copyAppsScript()" class="px-3 py-1.5 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50">Copy Apps Script</button>
+          </div>
+          <ol class="text-[11px] text-slate-500 list-decimal pl-4 space-y-1">
+            <li>Open a Google Sheet, go to <strong>Extensions &rarr; Apps Script</strong>, and paste the copied script.</li>
+            <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: Me, Access: Anyone).</li>
+            <li>Paste the deployed URL above to auto-log every saved lead to your Sheet.</li>
+          </ol>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lead_card_saved_v1';
+    const SETTINGS_KEY = 'lead_card_settings_v1';
+
+    let currentImageData = '';
+    let currentImageFit = 'cover';
+    let currentTheme = 'minimal';
+    let editingLeadId = null;
+
+    let savedLeads = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('configEmail').value = settings.email || '';
+      document.getElementById('configWebhook').value = settings.webhook || '';
+      refreshSalespersonOptions();
+      updateSavedBadge();
+      updatePreview();
+      setupDragAndDrop();
+      setupPasteListener();
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+    }
+
+    function switchTab(tab) {
+      const isEditor = tab === 'editor';
+      document.getElementById('editorTab').classList.toggle('hidden', !isEditor);
+      document.getElementById('savedTab').classList.toggle('hidden', isEditor);
+
+      document.getElementById('tabEditorBtn').className = isEditor
+        ? 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tabSavedBtn').className = !isEditor
+        ? 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5'
+        : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+
+      if (!isEditor) renderSavedLeads();
+    }
+
+    // Image handling
+    function processImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentImageData = e.target.result;
+        document.getElementById('dropZonePlaceholder').classList.add('hidden');
+        document.getElementById('dropZonePreview').classList.remove('hidden');
+        document.getElementById('miniThumb').src = currentImageData;
+        updatePreview();
+        showToast('Image added');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      processImageFile(file);
+    }
+
+    function removeImage(event) {
+      event.stopPropagation();
+      currentImageData = '';
+      document.getElementById('imageInput').value = '';
+      document.getElementById('dropZonePlaceholder').classList.remove('hidden');
+      document.getElementById('dropZonePreview').classList.add('hidden');
+      updatePreview();
+    }
+
+    function setImageFit(fit) {
+      currentImageFit = fit;
+      document.getElementById('fitCoverBtn').className = fit === 'cover'
+        ? 'px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm'
+        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
+      document.getElementById('fitContainBtn').className = fit === 'contain'
+        ? 'px-2 py-0.5 rounded bg-white text-slate-900 font-medium shadow-sm'
+        : 'px-2 py-0.5 rounded text-slate-600 hover:text-slate-900';
+      updatePreview();
+    }
+
+    function setupDragAndDrop() {
+      const zone = document.getElementById('dropZone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          zone.classList.add('border-blue-500', 'bg-blue-50');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        zone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          zone.classList.remove('border-blue-500', 'bg-blue-50');
+        });
+      });
+      zone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files[0];
+        processImageFile(file);
+      });
+    }
+
+    function setupPasteListener() {
+      window.addEventListener('paste', (e) => {
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (const item of items) {
+          if (item.type.indexOf('image') === 0) {
+            const file = item.getAsFile();
+            processImageFile(file);
+            break;
+          }
+        }
+      });
+    }
+
+    function setStatus(val) {
+      document.getElementById('fieldStatus').value = val;
+      updatePreview();
+    }
+
+    function setTheme(theme) {
+      currentTheme = theme;
+      const map = {
+        minimal: 'themeMinimalBtn',
+        navy: 'themeNavyBtn',
+        compact: 'themeCompactBtn'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        document.getElementById(id).className = key === theme
+          ? 'px-2 py-2 text-xs font-medium rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-800 transition'
+          : 'px-2 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition';
+      });
+      updatePreview();
+    }
+
+    function getFormData() {
+      return {
+        project: document.getElementById('fieldProject').value.trim(),
+        details: document.getElementById('fieldDetails').value.trim(),
+        status: document.getElementById('fieldStatus').value.trim(),
+        developer: document.getElementById('fieldDeveloper').value.trim(),
+        address: document.getElementById('fieldAddress').value.trim(),
+        contactName: document.getElementById('fieldContactName').value.trim(),
+        designation: document.getElementById('fieldDesignation').value.trim(),
+        contact: document.getElementById('fieldContact').value.trim(),
+        salesperson: document.getElementById('fieldSalesperson').value.trim(),
+        showSalesperson: document.getElementById('showSalespersonOnCard').checked
+      };
+    }
+
+    function esc(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function updatePreview() {
+      const d = getFormData();
+      const card = document.getElementById('cardCapture');
+      const fitClass = currentImageFit === 'contain' ? 'object-contain bg-slate-100' : 'object-cover';
+
+      const imgHtml = currentImageData
+        ? `<img src="${currentImageData}" alt="Project" class="w-full h-72 ${fitClass} block" />`
+        : `<div class="w-full h-56 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">No image pasted yet</div>`;
+
+      const rows = [
+        ['Project', d.project || '—'],
+        ['Project Details', d.details || '—'],
+        ['Current Status', d.status || '—'],
+        ['Developer Name', d.developer || '—'],
+        ['Developer Address', d.address || '—'],
+        ['Contact Person Name', d.contactName || '—'],
+        ['Designation', d.designation || '—'],
+        ['Contact', d.contact || '—']
+      ];
+      if (d.showSalesperson && d.salesperson) {
+        rows.push(['Assigned To', d.salesperson]);
+      }
+
+      if (currentTheme === 'compact') {
+        card.className = 'w-[520px] mx-auto bg-white p-5 border border-slate-200 shadow-sm font-serif-card';
+        card.innerHTML = `
+          <div class="mb-4 overflow-hidden bg-slate-100">
+            ${currentImageData
+              ? `<img src="${currentImageData}" alt="Project" class="w-full max-h-80 ${fitClass} block" />`
+              : `<div class="w-full h-52 flex items-center justify-center text-slate-400 text-xs font-sans">No image pasted yet</div>`}
+          </div>
+          <div class="space-y-1.5 text-[14px] leading-snug text-slate-900">
+            ${rows.map(([k, v]) => `<div><span class="font-bold">${esc(k)}:</span> ${esc(v).replace(/\n/g, '<br>')}</div>`).join('')}
+          </div>
+        `;
+      } else if (currentTheme === 'navy') {
+        card.className = 'w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200';
+        card.innerHTML = `
+          <div class="h-2.5 bg-slate-900 w-full"></div>
+          ${imgHtml}
+          <div class="p-5 bg-white">
+            <div class="divide-y divide-slate-100 text-[13px]">
+              ${rows.map(([k, v]) => `
+                <div class="py-2 flex gap-3 items-start">
+                  <span class="w-40 shrink-0 font-semibold text-slate-900">${esc(k)}</span>
+                  <span class="flex-1 text-slate-700">${k === 'Current Status' && d.status
+                    ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-medium">${esc(v)}</span>`
+                    : esc(v).replace(/\n/g, '<br>')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        // Clean Minimal
+        card.className = 'w-[520px] mx-auto bg-white rounded-xl overflow-hidden shadow-md border border-slate-200';
+        card.innerHTML = `
+          ${imgHtml}
+          <div class="p-5">
+            <div class="divide-y divide-slate-100 text-[13px]">
+              ${rows.map(([k, v]) => `
+                <div class="py-2 flex gap-3 items-start">
+                  <span class="w-40 shrink-0 font-medium text-slate-500">${esc(k)}</span>
+                  <span class="flex-1 font-medium text-slate-900">${k === 'Current Status' && d.status
+                    ? `<span class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">${esc(v)}</span>`
+                    : esc(v).replace(/\n/g, '<br>')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Export actions
+    async function downloadPNG() {
+      const card = document.getElementById('cardCapture');
+      const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      const link = document.createElement('a');
+      const name = (document.getElementById('fieldProject').value.trim() || 'project-lead')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      link.download = `${name}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('PNG downloaded');
+    }
+
+    async function copyImage() {
+      try {
+        const card = document.getElementById('cardCapture');
+        const canvas = await html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        canvas.toBlob(async (blob) => {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('Image copied to clipboard');
+        });
+      } catch (err) {
+        showToast('Use Download PNG on this browser');
+      }
+    }
+
+    function buildPlainText(d) {
+      const lines = [
+        `*Project:* ${d.project || '-'}`,
+        `*Project Details:* ${d.details || '-'}`,
+        `*Current Status:* ${d.status || '-'}`,
+        `*Developer Name:* ${d.developer || '-'}`,
+        `*Developer Address:* ${d.address || '-'}`,
+        `*Contact Person Name:* ${d.contactName || '-'}`,
+        `*Designation:* ${d.designation || '-'}`,
+        `*Contact:* ${d.contact || '-'}`
+      ];
+      if (d.salesperson) lines.push(`*Assigned To:* ${d.salesperson}`);
+      return lines.join('\n');
+    }
+
+    async function copyWhatsAppText() {
+      await navigator.clipboard.writeText(buildPlainText(getFormData()));
+      showToast('WhatsApp text copied');
+    }
+
+    // Save & Manage Leads
+    function createThumbnail(dataUrl) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve('');
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 240;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.onerror = () => resolve('');
+        img.src = dataUrl;
+      });
+    }
+
+    async function saveCurrentLead() {
+      const d = getFormData();
+      if (!d.project && !d.developer && !d.contactName) {
+        showToast('Enter at least a project or developer name');
+        return;
+      }
+      const thumb = await createThumbnail(currentImageData);
+      const now = new Date().toISOString();
+
+      let record;
+      if (editingLeadId) {
+        const idx = savedLeads.findIndex(x => x.id === editingLeadId);
+        if (idx > -1) {
+          record = { ...savedLeads[idx], ...d, thumb: thumb || savedLeads[idx].thumb, updatedAt: now };
+          savedLeads[idx] = record;
+        }
+        editingLeadId = null;
+        document.getElementById('saveBtnLabel').textContent = 'Save Lead';
+      } else {
+        record = {
+          id: 'lead_' + Date.now(),
+          ...d,
+          thumb,
+          taskStatus: 'Pending',
+          createdAt: now
+        };
+        savedLeads.unshift(record);
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+      updateSavedBadge();
+      refreshSalespersonOptions();
+      showToast('Lead saved');
+
+      // Optional Google Sheets webhook push
+      if (settings.webhook && record) {
+        fetch(settings.webhook, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        }).catch(() => {});
+      }
+    }
+
+    function clearForm() {
+      ['fieldProject', 'fieldDetails', 'fieldStatus', 'fieldDeveloper', 'fieldAddress', 'fieldContactName', 'fieldDesignation', 'fieldContact', 'fieldSalesperson']
+        .forEach(id => document.getElementById(id).value = '');
+      document.getElementById('showSalespersonOnCard').checked = false;
+      currentImageData = '';
+      editingLeadId = null;
+      document.getElementById('saveBtnLabel').textContent = 'Save Lead';
+      document.getElementById('dropZonePlaceholder').classList.remove('hidden');
+      document.getElementById('dropZonePreview').classList.add('hidden');
+      updatePreview();
+    }
+
+    function updateSavedBadge() {
+      document.getElementById('savedCountBadge').textContent = savedLeads.length;
+    }
+
+    function refreshSalespersonOptions() {
+      const names = [...new Set(savedLeads.map(l => l.salesperson).filter(Boolean))].sort();
+      const datalist = document.getElementById('salespersonList');
+      datalist.innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+
+      const filter = document.getElementById('filterSalesperson');
+      const prev = filter.value;
+      filter.innerHTML = `<option value="">All Salespersons</option>` +
+        names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      filter.value = prev;
+    }
+
+    function renderSavedLeads() {
+      const q = document.getElementById('filterSearch').value.toLowerCase();
+      const sp = document.getElementById('filterSalesperson').value;
+      const st = document.getElementById('filterTaskStatus').value;
+
+      const filtered = savedLeads.filter(l => {
+        if (sp && l.salesperson !== sp) return false;
+        if (st && l.taskStatus !== st) return false;
+        if (q) {
+          const hay = [l.project, l.details, l.developer, l.address, l.contactName, l.contact, l.salesperson].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('savedLeadsContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm bg-white rounded-xl border border-slate-200">No saved leads match your filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(l => `
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="h-32 bg-slate-100 relative">
+            ${l.thumb ? `<img src="${l.thumb}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">No image</div>`}
+            <span class="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-800 shadow">${esc(l.taskStatus || 'Pending')}</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div class="space-y-1 text-xs">
+              <div class="font-bold text-slate-900 text-sm">${esc(l.project || 'Untitled Project')}</div>
+              ${l.developer ? `<div class="text-slate-600"><strong>Developer:</strong> ${esc(l.developer)}</div>` : ''}
+              ${l.status ? `<div class="text-slate-600"><strong>Stage:</strong> ${esc(l.status)}</div>` : ''}
+              ${l.contactName ? `<div class="text-slate-600"><strong>Contact:</strong> ${esc(l.contactName)} ${l.contact ? `(${esc(l.contact)})` : ''}</div>` : ''}
+              ${l.salesperson ? `<div class="text-blue-700 font-medium pt-1">Assigned to: ${esc(l.salesperson)}</div>` : ''}
+              <div class="text-[10px] text-slate-400 pt-1">${new Date(l.createdAt).toLocaleString()}</div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <select onchange="updateTaskStatus('${l.id}', this.value)" class="w-full text-xs px-2 py-1 border border-slate-200 rounded bg-slate-50">
+                <option value="Pending" ${l.taskStatus === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Contacted" ${l.taskStatus === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                <option value="Completed" ${l.taskStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+              </select>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button onclick="loadLeadIntoEditor('${l.id}')" class="flex-1 py-1 bg-slate-900 text-white rounded hover:bg-slate-800">Load</button>
+                <button onclick="emailSingleLead('${l.id}')" class="flex-1 py-1 border border-slate-300 text-slate-700 rounded hover:bg-slate-50">Email</button>
+                <button onclick="deleteLead('${l.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateTaskStatus(id, status) {
+      const item = savedLeads.find(l => l.id === id);
+      if (item) {
+        item.taskStatus = status;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+        showToast('Task status updated');
+      }
+    }
+
+    function loadLeadIntoEditor(id) {
+      const l = savedLeads.find(x => x.id === id);
+      if (!l) return;
+      document.getElementById('fieldProject').value = l.project || '';
+      document.getElementById('fieldDetails').value = l.details || '';
+      document.getElementById('fieldStatus').value = l.status || '';
+      document.getElementById('fieldDeveloper').value = l.developer || '';
+      document.getElementById('fieldAddress').value = l.address || '';
+      document.getElementById('fieldContactName').value = l.contactName || '';
+      document.getElementById('fieldDesignation').value = l.designation || '';
+      document.getElementById('fieldContact').value = l.contact || '';
+      document.getElementById('fieldSalesperson').value = l.salesperson || '';
+      document.getElementById('showSalespersonOnCard').checked = !!l.showSalesperson;
+      if (l.thumb) {
+        currentImageData = l.thumb;
+        document.getElementById('dropZonePlaceholder').classList.add('hidden');
+        document.getElementById('dropZonePreview').classList.remove('hidden');
+        document.getElementById('miniThumb').src = l.thumb;
+      }
+      editingLeadId = l.id;
+      document.getElementById('saveBtnLabel').textContent = 'Update Saved Lead';
+      updatePreview();
+      switchTab('editor');
+    }
+
+    function deleteLead(id) {
+      if (!confirm('Delete this saved lead?')) return;
+      savedLeads = savedLeads.filter(l => l.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+      updateSavedBadge();
+      refreshSalespersonOptions();
+      renderSavedLeads();
+    }
+
+    // Storage Modal & Email
+    function openStorageModal() {
+      document.getElementById('storageModal').classList.remove('hidden');
+    }
+    function closeStorageModal() {
+      document.getElementById('storageModal').classList.add('hidden');
+    }
+    function saveSettings() {
+      settings.email = document.getElementById('configEmail').value.trim();
+      settings.webhook = document.getElementById('configWebhook').value.trim();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      showToast('Settings saved');
+    }
+
+    function emailSingleLead(id) {
+      const l = savedLeads.find(x => x.id === id);
+      if (!l) return;
+      const to = settings.email || '';
+      const subject = encodeURIComponent(`Project Lead: ${l.project || 'New Lead'}`);
+      const body = encodeURIComponent(buildPlainText(l).replace(/\*/g, '') + `\nTask Status: ${l.taskStatus || 'Pending'}`);
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+    }
+
+    function emailAllLeads() {
+      if (!savedLeads.length) return showToast('No leads to email');
+      const to = settings.email || '';
+      const subject = encodeURIComponent(`Saved Project Leads (${savedLeads.length})`);
+      const bodyText = savedLeads.map((l, i) =>
+        `${i + 1}. ${l.project || 'Untitled'} | ${l.status || '-'} | Dev: ${l.developer || '-'} | Assigned: ${l.salesperson || '-'} | Task: ${l.taskStatus || 'Pending'}`
+      ).join('\n');
+      window.location.href = `mailto:${to}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(savedLeads, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `saved-leads-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data)) {
+            savedLeads = data;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+            updateSavedBadge();
+            refreshSalespersonOptions();
+            renderSavedLeads();
+            showToast(`Imported ${data.length} leads`);
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copyAppsScript() {
+      const code = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Date", "Project", "Details", "Status", "Developer", "Address", "Contact Name", "Designation", "Contact", "Salesperson", "Task Status"]);
+  }
+  sheet.appendRow([
+    new Date(), data.project || "", data.details || "", data.status || "",
+    data.developer || "", data.address || "", data.contactName || "",
+    data.designation || "", data.contact || "", data.salesperson || "", data.taskStatus || "Pending"
+  ]);
+  return ContentService.createTextOutput("OK");
+}`;
+      navigator.clipboard.writeText(code);
+      showToast('Apps Script copied');
+    }
+  </script>
+</body>
+</html>
