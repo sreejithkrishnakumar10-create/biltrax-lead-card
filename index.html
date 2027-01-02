@@ -46,6 +46,7 @@
           <button id="tabSavedBtn" onclick="switchTab('saved')" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
             Saved Leads
             <span id="savedCountBadge" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.5 rounded-full">0</span>
+            <span id="followUpDot" class="hidden bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full" title="Follow-ups due">0</span>
           </button>
         </nav>
       </div>
@@ -59,6 +60,23 @@
       </div>
     </div>
   </header>
+
+  <!-- Follow-Up Notification Banner -->
+  <div id="followUpBanner" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-start sm:items-center gap-2 text-amber-900">
+        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <span id="followUpBannerText" class="font-medium"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="showDueFollowUps()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-md transition">
+          View &amp; Follow Up
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
@@ -224,7 +242,7 @@
     <section id="savedTab" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input type="text" id="filterSearch" oninput="renderSavedLeads()" placeholder="Search project, developer, contact, caller..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-60" />
+          <input type="text" id="filterSearch" oninput="renderSavedLeads()" placeholder="Search project, developer, contact, caller..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56" />
           <select id="filterSalesperson" onchange="renderSavedLeads()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">All Salespersons</option>
           </select>
@@ -239,6 +257,7 @@
             <option value="Positive">Positive</option>
             <option value="Neutral">Neutral</option>
             <option value="Negative">Negative</option>
+            <option value="DUE_FOLLOWUP">Follow-up Due / Overdue</option>
           </select>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -273,17 +292,17 @@
     </section>
   </main>
 
-  <!-- CONTACTED DETAILS MODAL -->
+  <!-- CONTACTED / FOLLOW-UP DETAILS MODAL -->
   <div id="contactModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h3 class="font-semibold text-slate-900">Contacted Details</h3>
+          <h3 id="contactModalTitle" class="font-semibold text-slate-900">Contacted Details</h3>
           <p id="contactModalProject" class="text-xs text-slate-500 mt-0.5 truncate"></p>
         </div>
         <button onclick="closeContactModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
       </div>
-      <div class="p-5 space-y-4 text-sm">
+      <div class="p-5 space-y-4 text-sm max-h-[82vh] overflow-y-auto">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Response Type</label>
           <div class="grid grid-cols-3 gap-2">
@@ -293,14 +312,27 @@
           </div>
         </div>
 
+        <!-- Follow-up Date (shown only when Positive is selected) -->
+        <div id="followUpDateWrapper" class="hidden p-3 rounded-lg bg-emerald-50/70 border border-emerald-200">
+          <label class="block text-xs font-semibold text-emerald-900 mb-1">Next Follow-up Date</label>
+          <input type="date" id="contactModalFollowUpDate" class="w-full px-3 py-2 text-sm border border-emerald-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p class="text-[11px] text-emerald-800 mt-1">You'll get a notification on this date to follow up and add new remarks.</p>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Called By</label>
           <input type="text" id="contactModalCalledBy" list="callerList" placeholder="Enter your name or salesperson name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
-          <textarea id="contactModalRemarks" rows="3" placeholder="Notes from the call, follow-up date, requirement details..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">New Remarks</label>
+          <textarea id="contactModalRemarks" rows="3" placeholder="Notes from the call, requirement details..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </div>
+
+        <!-- Previous Remarks History -->
+        <div id="contactModalHistoryWrapper" class="hidden pt-2 border-t border-slate-100">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Previous Remarks History</label>
+          <div id="contactModalHistory" class="space-y-1.5 max-h-36 overflow-y-auto text-xs"></div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
@@ -385,17 +417,71 @@
       document.getElementById('configWebhook').value = settings.webhook || '';
       refreshPeopleOptions();
       updateSavedBadge();
+      checkFollowUpNotifications();
       updatePreview();
       setupDragAndDrop();
       setupPasteListener();
     });
 
-    function showToast(msg) {
+    function showToast(msg, isError = false) {
       const el = document.getElementById('toastMsg');
       el.textContent = msg;
-      el.classList.remove('opacity-0');
+      el.className = isError
+        ? 'text-xs font-medium text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-full transition-opacity duration-200 opacity-100'
+        : 'text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full transition-opacity duration-200 opacity-100';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+      window._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 3000);
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function isFollowUpDue(lead) {
+      if (!lead.followUpDate || lead.taskStatus === 'Completed') return false;
+      return lead.followUpDate <= getTodayISO();
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function checkFollowUpNotifications() {
+      const dueLeads = savedLeads.filter(isFollowUpDue);
+      const banner = document.getElementById('followUpBanner');
+      const dot = document.getElementById('followUpDot');
+
+      if (dueLeads.length > 0) {
+        const names = dueLeads.slice(0, 3).map(l => l.project || 'Untitled').join(', ');
+        const extra = dueLeads.length > 3 ? ` +${dueLeads.length - 3} more` : '';
+        document.getElementById('followUpBannerText').textContent =
+          `${dueLeads.length} Follow-up${dueLeads.length > 1 ? 's' : ''} due today / overdue: ${names}${extra}`;
+        banner.classList.remove('hidden');
+        dot.textContent = dueLeads.length;
+        dot.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+        dot.classList.add('hidden');
+      }
+    }
+
+    function showDueFollowUps() {
+      document.getElementById('filterResponse').value = 'DUE_FOLLOWUP';
+      switchTab('saved');
     }
 
     function switchTab(tab) {
@@ -410,7 +496,10 @@
         ? 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5'
         : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
 
-      if (!isEditor) renderSavedLeads();
+      if (!isEditor) {
+        checkFollowUpNotifications();
+        renderSavedLeads();
+      }
     }
 
     function setViewMode(mode) {
@@ -695,7 +784,8 @@
       if (d.salesperson) lines.push(`*Assigned To:* ${d.salesperson}`);
       if (d.calledBy) lines.push(`*Called By:* ${d.calledBy}`);
       if (d.responseType) lines.push(`*Response:* ${d.responseType}`);
-      if (d.remarks) lines.push(`*Remarks:* ${d.remarks}`);
+      if (d.followUpDate) lines.push(`*Follow-up Date:* ${formatShortDate(d.followUpDate)}`);
+      if (d.remarks) lines.push(`*Remarks (${formatShortDate(d.remarksDate)}):* ${d.remarks}`);
       return lines.join('\n');
     }
 
@@ -725,10 +815,22 @@
 
     async function saveCurrentLead() {
       const d = getFormData();
-      if (!d.project && !d.developer && !d.contactName) {
-        showToast('Enter at least a project or developer name');
+      if (!d.project) {
+        showToast('Please enter a Project name', true);
         return;
       }
+
+      // Duplicate project name blocking (case-insensitive)
+      const normalized = d.project.trim().toLowerCase();
+      const duplicate = savedLeads.find(
+        l => (l.project || '').trim().toLowerCase() === normalized && l.id !== editingLeadId
+      );
+      if (duplicate) {
+        alert(`Duplicate blocked!\n\nA lead with the project name "${duplicate.project}" already exists in Saved Leads.`);
+        showToast('Duplicate project name blocked', true);
+        return;
+      }
+
       const thumb = await createThumbnail(currentImageData);
       const now = new Date().toISOString();
 
@@ -749,6 +851,9 @@
           taskStatus: 'Pending',
           responseType: '',
           remarks: '',
+          remarksDate: '',
+          followUpDate: '',
+          remarksHistory: [],
           createdAt: now
         };
         savedLeads.unshift(record);
@@ -757,6 +862,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
       updateSavedBadge();
       refreshPeopleOptions();
+      checkFollowUpNotifications();
       showToast('Lead saved');
 
       if (settings.webhook && record) {
@@ -811,13 +917,26 @@
       return savedLeads.filter(l => {
         if (sp && l.salesperson !== sp) return false;
         if (st && (l.taskStatus || 'Pending') !== st) return false;
-        if (resp && (l.responseType || '') !== resp) return false;
+        if (resp === 'DUE_FOLLOWUP') {
+          if (!isFollowUpDue(l)) return false;
+        } else if (resp && (l.responseType || '') !== resp) {
+          return false;
+        }
         if (q) {
           const hay = [l.project, l.details, l.developer, l.address, l.contactName, l.contact, l.salesperson, l.calledBy, l.responseType, l.remarks].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+    }
+
+    function followUpBadgeHtml(lead) {
+      if (!lead.followUpDate) return '';
+      const due = isFollowUpDue(lead);
+      if (due) {
+        return `<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300">Follow-up Due: ${formatShortDate(lead.followUpDate)}</span>`;
+      }
+      return `<span class="inline-block px-2 py-0.5 text-[10px] font-medium rounded-full bg-blue-50 text-blue-700 border border-blue-200">Follow-up: ${formatShortDate(lead.followUpDate)}</span>`;
     }
 
     function renderSavedLeads() {
@@ -845,13 +964,15 @@
                 <th class="px-3 py-2.5 font-semibold">Assigned To</th>
                 <th class="px-3 py-2.5 font-semibold">Called By</th>
                 <th class="px-3 py-2.5 font-semibold">Status</th>
-                <th class="px-3 py-2.5 font-semibold">Response &amp; Remarks</th>
+                <th class="px-3 py-2.5 font-semibold">Response, Follow-up &amp; Remarks</th>
                 <th class="px-3 py-2.5 font-semibold text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${filtered.map(l => `
-                <tr class="hover:bg-slate-50/70 align-top">
+              ${filtered.map(l => {
+                const due = isFollowUpDue(l);
+                return `
+                <tr class="${due ? 'bg-amber-50/40' : 'hover:bg-slate-50/70'} align-top">
                   <td class="px-3 py-2.5 font-semibold text-slate-900 min-w-[160px]">
                     <div>${esc(l.project || 'Untitled Project')}</div>
                     <div class="text-[10px] font-normal text-slate-400 mt-0.5">${new Date(l.createdAt).toLocaleDateString()}</div>
@@ -871,12 +992,14 @@
                       <option value="Completed" ${l.taskStatus === 'Completed' ? 'selected' : ''}>Completed</option>
                     </select>
                   </td>
-                  <td class="px-3 py-2.5 min-w-[170px] max-w-[260px]">
+                  <td class="px-3 py-2.5 min-w-[200px] max-w-[280px]">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       ${l.responseType ? responseBadgeHtml(l.responseType) : `<span class="text-slate-400">—</span>`}
-                      ${l.taskStatus === 'Contacted' ? `<button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline">Edit</button>` : ''}
+                      ${followUpBadgeHtml(l)}
+                      ${l.taskStatus === 'Contacted' ? `<button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline font-medium">${due ? 'Log Follow-up' : 'Update'}</button>` : ''}
                     </div>
-                    ${l.remarks ? `<div class="text-[11px] text-slate-600 mt-1 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                    ${l.remarks ? `<div class="text-[11px] text-slate-700 mt-1 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                    ${l.remarksDate ? `<div class="text-[10px] text-slate-400 mt-0.5">Entered: ${formatDateTime(l.remarksDate)}</div>` : ''}
                   </td>
                   <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
                     <button onclick="loadLeadIntoEditor('${l.id}')" class="px-2 py-1 bg-slate-900 text-white rounded hover:bg-slate-800 text-[11px]">Load</button>
@@ -884,7 +1007,8 @@
                     <button onclick="deleteLead('${l.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-[11px]">Del</button>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         `;
@@ -897,11 +1021,14 @@
           return;
         }
 
-        cardsEl.innerHTML = filtered.map(l => `
-          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        cardsEl.innerHTML = filtered.map(l => {
+          const due = isFollowUpDue(l);
+          return `
+          <div class="bg-white rounded-xl border ${due ? 'border-amber-400 ring-1 ring-amber-300' : 'border-slate-200'} shadow-sm overflow-hidden flex flex-col">
             <div class="h-32 bg-slate-100 relative">
               ${l.thumb ? `<img src="${l.thumb}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">No image</div>`}
               <span class="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-800 shadow">${esc(l.taskStatus || 'Pending')}</span>
+              ${due ? `<span class="absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white shadow">Follow-up Due</span>` : ''}
             </div>
             <div class="p-4 flex-1 flex flex-col justify-between gap-3">
               <div class="space-y-1 text-xs">
@@ -911,16 +1038,20 @@
                 ${l.contactName ? `<div class="text-slate-600"><strong>Contact:</strong> ${esc(l.contactName)} ${l.contact ? `(${esc(l.contact)})` : ''}</div>` : ''}
                 ${l.salesperson ? `<div class="text-blue-700 font-medium pt-1">Assigned to: ${esc(l.salesperson)}</div>` : ''}
                 ${l.calledBy ? `<div class="text-slate-700 font-medium">Called by: ${esc(l.calledBy)}</div>` : ''}
-                ${(l.responseType || l.remarks) ? `
-                  <div class="mt-2 p-2 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      ${l.responseType ? responseBadgeHtml(l.responseType) : '<span class="text-[10px] text-slate-400">No response set</span>'}
-                      <button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline font-medium">Edit</button>
+                ${(l.responseType || l.remarks || l.followUpDate) ? `
+                  <div class="mt-2 p-2.5 rounded-lg ${due ? 'bg-amber-50 border border-amber-200' : 'bg-slate-50 border border-slate-100'} space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${l.responseType ? responseBadgeHtml(l.responseType) : ''}
+                        ${followUpBadgeHtml(l)}
+                      </div>
+                      <button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline font-semibold">${due ? 'Log Follow-up' : 'Update'}</button>
                     </div>
-                    ${l.remarks ? `<div class="text-[11px] text-slate-600 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                    ${l.remarks ? `<div class="text-[11px] text-slate-700 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                    ${l.remarksDate ? `<div class="text-[10px] text-slate-400">Entered: ${formatDateTime(l.remarksDate)}</div>` : ''}
                   </div>
                 ` : ''}
-                <div class="text-[10px] text-slate-400 pt-1">${new Date(l.createdAt).toLocaleString()}</div>
+                <div class="text-[10px] text-slate-400 pt-1">Saved: ${formatDateTime(l.createdAt)}</div>
               </div>
               <div class="pt-2 border-t border-slate-100 space-y-2">
                 <select onchange="handleStatusChange('${l.id}', this.value)" class="w-full text-xs px-2 py-1 border border-slate-200 rounded bg-slate-50">
@@ -936,11 +1067,12 @@
               </div>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
     }
 
-    // Status change & Contacted details modal
+    // Status change & Contacted / Follow-up modal
     function handleStatusChange(id, newStatus) {
       if (newStatus === 'Contacted') {
         openContactModal(id);
@@ -950,6 +1082,7 @@
       if (item) {
         item.taskStatus = newStatus;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+        checkFollowUpNotifications();
         renderSavedLeads();
         showToast('Task status updated');
       }
@@ -959,17 +1092,43 @@
       const item = savedLeads.find(l => l.id === id);
       if (!item) return;
       activeContactLeadId = id;
+      const due = isFollowUpDue(item);
+
+      document.getElementById('contactModalTitle').textContent = due ? 'Log Follow-up Update' : 'Contacted Details';
       document.getElementById('contactModalProject').textContent = item.project || 'Untitled Project';
       document.getElementById('contactModalCalledBy').value = item.calledBy || item.salesperson || '';
-      document.getElementById('contactModalRemarks').value = item.remarks || '';
+      document.getElementById('contactModalRemarks').value = '';
+      document.getElementById('contactModalFollowUpDate').value = due ? '' : (item.followUpDate || '');
       selectResponseType(item.responseType || '');
+
+      // Show previous remarks history
+      const histWrap = document.getElementById('contactModalHistoryWrapper');
+      const histEl = document.getElementById('contactModalHistory');
+      const history = Array.isArray(item.remarksHistory) ? item.remarksHistory : [];
+      if (history.length > 0) {
+        histWrap.classList.remove('hidden');
+        histEl.innerHTML = history.slice().reverse().map(h => `
+          <div class="p-2 rounded bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 mb-0.5">
+              <span>${formatDateTime(h.date)} ${h.calledBy ? `• ${esc(h.calledBy)}` : ''}</span>
+              ${responseBadgeHtml(h.responseType)}
+            </div>
+            <div class="text-slate-800 whitespace-pre-wrap">${esc(h.remarks || '—')}</div>
+            ${h.followUpDate ? `<div class="text-[10px] text-blue-600 mt-0.5">Follow-up set: ${formatShortDate(h.followUpDate)}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        histWrap.classList.add('hidden');
+        histEl.innerHTML = '';
+      }
+
       document.getElementById('contactModal').classList.remove('hidden');
     }
 
     function closeContactModal() {
       document.getElementById('contactModal').classList.add('hidden');
       activeContactLeadId = null;
-      renderSavedLeads(); // reset dropdown if cancelled
+      renderSavedLeads();
     }
 
     function selectResponseType(type) {
@@ -984,23 +1143,53 @@
         const cls = k === type ? styles[k][0] : styles[k][1];
         btn.className = `py-2 text-xs font-semibold rounded-lg border transition ${cls}`;
       });
+
+      // Show Follow-up Date only for Positive response
+      const fuWrap = document.getElementById('followUpDateWrapper');
+      if (type === 'Positive') {
+        fuWrap.classList.remove('hidden');
+      } else {
+        fuWrap.classList.add('hidden');
+      }
     }
 
     function saveContactDetails() {
       const item = savedLeads.find(l => l.id === activeContactLeadId);
       if (!item) return;
       if (!selectedResponseType) {
-        showToast('Please select Positive, Neutral, or Negative');
+        showToast('Please select Positive, Neutral, or Negative', true);
         return;
       }
+
+      const now = new Date().toISOString();
+      const newRemarks = document.getElementById('contactModalRemarks').value.trim();
+      const newCalledBy = document.getElementById('contactModalCalledBy').value.trim();
+      const newFollowUpDate = selectedResponseType === 'Positive'
+        ? document.getElementById('contactModalFollowUpDate').value
+        : '';
+
+      if (!Array.isArray(item.remarksHistory)) item.remarksHistory = [];
+
       item.taskStatus = 'Contacted';
       item.responseType = selectedResponseType;
-      item.calledBy = document.getElementById('contactModalCalledBy').value.trim();
-      item.remarks = document.getElementById('contactModalRemarks').value.trim();
-      item.updatedAt = new Date().toISOString();
+      item.calledBy = newCalledBy;
+      item.followUpDate = newFollowUpDate;
+      if (newRemarks) {
+        item.remarks = newRemarks;
+        item.remarksDate = now;
+        item.remarksHistory.push({
+          date: now,
+          responseType: selectedResponseType,
+          calledBy: newCalledBy,
+          remarks: newRemarks,
+          followUpDate: newFollowUpDate
+        });
+      }
+      item.updatedAt = now;
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
       refreshPeopleOptions();
+      checkFollowUpNotifications();
       document.getElementById('contactModal').classList.add('hidden');
       activeContactLeadId = null;
       renderSavedLeads();
@@ -1036,37 +1225,46 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
       updateSavedBadge();
       refreshPeopleOptions();
+      checkFollowUpNotifications();
       renderSavedLeads();
     }
 
     // Export all details to Excel (.xlsx)
     function downloadExcel() {
       if (!savedLeads.length) {
-        showToast('No saved leads to export');
+        showToast('No saved leads to export', true);
         return;
       }
-      const rows = savedLeads.map((l, idx) => ({
-        'Sl No': idx + 1,
-        'Saved Date': l.createdAt ? new Date(l.createdAt).toLocaleString() : '',
-        'Project': l.project || '',
-        'Project Details': l.details || '',
-        'Current Stage': l.status || '',
-        'Developer Name': l.developer || '',
-        'Developer Address': l.address || '',
-        'Contact Person Name': l.contactName || '',
-        'Designation': l.designation || '',
-        'Contact': l.contact || '',
-        'Assigned To': l.salesperson || '',
-        'Called By': l.calledBy || '',
-        'Task Status': l.taskStatus || 'Pending',
-        'Response Type': l.responseType || '',
-        'Remarks': l.remarks || ''
-      }));
+      const rows = savedLeads.map((l, idx) => {
+        const histText = Array.isArray(l.remarksHistory)
+          ? l.remarksHistory.map(h => `[${formatDateTime(h.date)} | ${h.responseType}${h.calledBy ? ' | ' + h.calledBy : ''}] ${h.remarks}`).join('\n')
+          : '';
+        return {
+          'Sl No': idx + 1,
+          'Saved Date': l.createdAt ? formatDateTime(l.createdAt) : '',
+          'Project': l.project || '',
+          'Project Details': l.details || '',
+          'Current Stage': l.status || '',
+          'Developer Name': l.developer || '',
+          'Developer Address': l.address || '',
+          'Contact Person Name': l.contactName || '',
+          'Designation': l.designation || '',
+          'Contact': l.contact || '',
+          'Assigned To': l.salesperson || '',
+          'Called By': l.calledBy || '',
+          'Task Status': l.taskStatus || 'Pending',
+          'Response Type': l.responseType || '',
+          'Follow-up Date': l.followUpDate ? formatShortDate(l.followUpDate) : '',
+          'Latest Remarks': l.remarks || '',
+          'Remarks Entered Date': l.remarksDate ? formatDateTime(l.remarksDate) : '',
+          'Full Remarks History': histText
+        };
+      });
 
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Saved Leads');
-      const filename = `project-leads-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const filename = `project-leads-${getTodayISO()}.xlsx`;
       XLSX.writeFile(wb, filename);
       showToast('Excel downloaded');
     }
@@ -1097,7 +1295,7 @@
       const blob = new Blob([JSON.stringify(savedLeads, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `saved-leads-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `saved-leads-${getTodayISO()}.json`;
       a.click();
     }
 
@@ -1113,11 +1311,12 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
             updateSavedBadge();
             refreshPeopleOptions();
+            checkFollowUpNotifications();
             renderSavedLeads();
             showToast(`Imported ${data.length} leads`);
           }
         } catch (err) {
-          showToast('Invalid JSON file');
+          showToast('Invalid JSON file', true);
         }
       };
       reader.readAsText(file);
@@ -1128,13 +1327,14 @@
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var data = JSON.parse(e.postData.contents);
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Date", "Project", "Details", "Status", "Developer", "Address", "Contact Name", "Designation", "Contact", "Salesperson", "Called By", "Task Status", "Response Type", "Remarks"]);
+    sheet.appendRow(["Date", "Project", "Details", "Status", "Developer", "Address", "Contact Name", "Designation", "Contact", "Salesperson", "Called By", "Task Status", "Response Type", "Follow-up Date", "Remarks", "Remarks Date"]);
   }
   sheet.appendRow([
     new Date(), data.project || "", data.details || "", data.status || "",
     data.developer || "", data.address || "", data.contactName || "",
     data.designation || "", data.contact || "", data.salesperson || "",
-    data.calledBy || "", data.taskStatus || "Pending", data.responseType || "", data.remarks || ""
+    data.calledBy || "", data.taskStatus || "Pending", data.responseType || "",
+    data.followUpDate || "", data.remarks || "", data.remarksDate || ""
   ]);
   return ContentService.createTextOutput("OK");
 }`;
