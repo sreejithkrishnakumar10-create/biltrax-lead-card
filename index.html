@@ -6,6 +6,7 @@
   <title>Project Lead Card Generator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
@@ -146,12 +147,21 @@
             <input type="text" id="fieldContact" oninput="updatePreview()" placeholder="Phone / Email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
 
-          <!-- Salesperson Assignment -->
-          <div class="pt-2 border-t border-slate-100">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Salesperson / Assigned To</label>
-            <input type="text" id="fieldSalesperson" list="salespersonList" oninput="updatePreview()" placeholder="Type or pick salesperson name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <!-- Salesperson Assignment & Called By -->
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Salesperson / Assigned To</label>
+                <input type="text" id="fieldSalesperson" list="salespersonList" oninput="updatePreview()" placeholder="Assigned salesperson" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Called By</label>
+                <input type="text" id="fieldCalledBy" list="callerList" oninput="updatePreview()" placeholder="Who contacted them" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
             <datalist id="salespersonList"></datalist>
-            <label class="inline-flex items-center gap-2 mt-2 cursor-pointer select-none">
+            <datalist id="callerList"></datalist>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
               <input type="checkbox" id="showSalespersonOnCard" onchange="updatePreview()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
               <span class="text-xs text-slate-600">Show assigned salesperson on downloaded image</span>
             </label>
@@ -212,9 +222,9 @@
 
     <!-- SAVED LEADS TAB -->
     <section id="savedTab" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input type="text" id="filterSearch" oninput="renderSavedLeads()" placeholder="Search project, developer, contact..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-64" />
+          <input type="text" id="filterSearch" oninput="renderSavedLeads()" placeholder="Search project, developer, contact, caller..." class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-60" />
           <select id="filterSalesperson" onchange="renderSavedLeads()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="">All Salespersons</option>
           </select>
@@ -224,17 +234,82 @@
             <option value="Contacted">Contacted</option>
             <option value="Completed">Completed</option>
           </select>
+          <select id="filterResponse" onchange="renderSavedLeads()" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Responses</option>
+            <option value="Positive">Positive</option>
+            <option value="Neutral">Neutral</option>
+            <option value="Negative">Negative</option>
+          </select>
         </div>
-        <button onclick="emailAllLeads()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition shrink-0">
-          Email All Summary
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5 text-xs font-medium">
+            <button type="button" id="viewCardsBtn" onclick="setViewMode('cards')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition">
+              Cards
+            </button>
+            <button type="button" id="viewListBtn" onclick="setViewMode('list')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">
+              List
+            </button>
+          </div>
+          <!-- Download as Excel -->
+          <button onclick="downloadExcel()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Download as Excel
+          </button>
+        </div>
       </div>
 
+      <!-- Cards Container -->
       <div id="savedLeadsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- List / Table Container -->
+      <div id="savedLeadsListContainer" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <!-- Populated dynamically -->
       </div>
     </section>
   </main>
+
+  <!-- CONTACTED DETAILS MODAL -->
+  <div id="contactModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-slate-900">Contacted Details</h3>
+          <p id="contactModalProject" class="text-xs text-slate-500 mt-0.5 truncate"></p>
+        </div>
+        <button onclick="closeContactModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Response Type</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectResponseType('Positive')" id="respPositiveBtn" class="py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 transition">Positive</button>
+            <button type="button" onclick="selectResponseType('Neutral')" id="respNeutralBtn" class="py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-amber-50 transition">Neutral</button>
+            <button type="button" onclick="selectResponseType('Negative')" id="respNegativeBtn" class="py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-red-50 transition">Negative</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Called By</label>
+          <input type="text" id="contactModalCalledBy" list="callerList" placeholder="Enter your name or salesperson name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks</label>
+          <textarea id="contactModalRemarks" rows="3" placeholder="Notes from the call, follow-up date, requirement details..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeContactModal()" class="px-4 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Cancel</button>
+          <button type="button" onclick="saveContactDetails()" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Save Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- STORAGE & EMAIL MODAL -->
   <div id="storageModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -252,7 +327,7 @@
             <input type="email" id="configEmail" placeholder="name@example.com" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button onclick="saveSettings()" class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-800">Save</button>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Used for one-click email backup buttons on each saved lead or the full list.</p>
+          <p class="text-xs text-slate-500 mt-1">Used for the one-click Email button on each saved lead.</p>
         </div>
 
         <!-- JSON Backup -->
@@ -296,6 +371,11 @@
     let isPortraitImage = false;
     let currentTheme = 'minimal';
     let editingLeadId = null;
+    let currentViewMode = 'cards'; // 'cards' | 'list'
+
+    // Contacted modal state
+    let activeContactLeadId = null;
+    let selectedResponseType = '';
 
     let savedLeads = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -303,7 +383,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('configEmail').value = settings.email || '';
       document.getElementById('configWebhook').value = settings.webhook || '';
-      refreshSalespersonOptions();
+      refreshPeopleOptions();
       updateSavedBadge();
       updatePreview();
       setupDragAndDrop();
@@ -331,6 +411,17 @@
         : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
 
       if (!isEditor) renderSavedLeads();
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      document.getElementById('viewCardsBtn').className = mode === 'cards'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('viewListBtn').className = mode === 'list'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      renderSavedLeads();
     }
 
     // Image loading with automatic orientation detection
@@ -440,6 +531,7 @@
         designation: document.getElementById('fieldDesignation').value.trim(),
         contact: document.getElementById('fieldContact').value.trim(),
         salesperson: document.getElementById('fieldSalesperson').value.trim(),
+        calledBy: document.getElementById('fieldCalledBy').value.trim(),
         showSalesperson: document.getElementById('showSalespersonOnCard').checked
       };
     }
@@ -448,6 +540,17 @@
       return (str || '').replace(/[&<>"']/g, m => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
+    }
+
+    function responseBadgeHtml(type) {
+      if (!type) return '';
+      const styles = {
+        Positive: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Neutral: 'bg-amber-50 text-amber-700 border-amber-200',
+        Negative: 'bg-red-50 text-red-700 border-red-200'
+      };
+      const cls = styles[type] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full border ${cls}">${esc(type)}</span>`;
     }
 
     function updatePreview() {
@@ -468,7 +571,6 @@
         rows.push(['Assigned To', d.salesperson]);
       }
 
-      // Build details HTML depending on theme
       let detailsHtml = '';
       if (currentTheme === 'compact') {
         detailsHtml = `
@@ -504,7 +606,6 @@
         `;
       }
 
-      // PORTRAIT LAYOUT: Image on LEFT in its natural aspect ratio, details on RIGHT
       if (currentImageData && isPortraitImage) {
         card.className = currentTheme === 'compact'
           ? 'w-[800px] bg-white p-5 border border-slate-200 shadow-sm shrink-0'
@@ -523,7 +624,6 @@
           </div>
         `;
       } else {
-        // LANDSCAPE / SQUARE / NO IMAGE LAYOUT: Image on TOP in its natural aspect ratio, details BELOW
         card.className = currentTheme === 'compact'
           ? 'w-[520px] bg-white p-5 border border-slate-200 shadow-sm shrink-0'
           : 'w-[520px] bg-white rounded-xl overflow-hidden shadow-md border border-slate-200 shrink-0';
@@ -593,6 +693,9 @@
         `*Contact:* ${d.contact || '-'}`
       ];
       if (d.salesperson) lines.push(`*Assigned To:* ${d.salesperson}`);
+      if (d.calledBy) lines.push(`*Called By:* ${d.calledBy}`);
+      if (d.responseType) lines.push(`*Response:* ${d.responseType}`);
+      if (d.remarks) lines.push(`*Remarks:* ${d.remarks}`);
       return lines.join('\n');
     }
 
@@ -644,6 +747,8 @@
           ...d,
           thumb,
           taskStatus: 'Pending',
+          responseType: '',
+          remarks: '',
           createdAt: now
         };
         savedLeads.unshift(record);
@@ -651,7 +756,7 @@
 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
       updateSavedBadge();
-      refreshSalespersonOptions();
+      refreshPeopleOptions();
       showToast('Lead saved');
 
       if (settings.webhook && record) {
@@ -665,7 +770,7 @@
     }
 
     function clearForm() {
-      ['fieldProject', 'fieldDetails', 'fieldStatus', 'fieldDeveloper', 'fieldAddress', 'fieldContactName', 'fieldDesignation', 'fieldContact', 'fieldSalesperson']
+      ['fieldProject', 'fieldDetails', 'fieldStatus', 'fieldDeveloper', 'fieldAddress', 'fieldContactName', 'fieldDesignation', 'fieldContact', 'fieldSalesperson', 'fieldCalledBy']
         .forEach(id => document.getElementById(id).value = '');
       document.getElementById('showSalespersonOnCard').checked = false;
       currentImageData = '';
@@ -683,78 +788,223 @@
       document.getElementById('savedCountBadge').textContent = savedLeads.length;
     }
 
-    function refreshSalespersonOptions() {
-      const names = [...new Set(savedLeads.map(l => l.salesperson).filter(Boolean))].sort();
-      const datalist = document.getElementById('salespersonList');
-      datalist.innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    function refreshPeopleOptions() {
+      const salespersons = [...new Set(savedLeads.map(l => l.salesperson).filter(Boolean))].sort();
+      const callers = [...new Set([...savedLeads.map(l => l.calledBy), ...salespersons].filter(Boolean))].sort();
+
+      document.getElementById('salespersonList').innerHTML = salespersons.map(n => `<option value="${esc(n)}">`).join('');
+      document.getElementById('callerList').innerHTML = callers.map(n => `<option value="${esc(n)}">`).join('');
 
       const filter = document.getElementById('filterSalesperson');
       const prev = filter.value;
       filter.innerHTML = `<option value="">All Salespersons</option>` +
-        names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+        salespersons.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
       filter.value = prev;
     }
 
-    function renderSavedLeads() {
+    function getFilteredLeads() {
       const q = document.getElementById('filterSearch').value.toLowerCase();
       const sp = document.getElementById('filterSalesperson').value;
       const st = document.getElementById('filterTaskStatus').value;
+      const resp = document.getElementById('filterResponse').value;
 
-      const filtered = savedLeads.filter(l => {
+      return savedLeads.filter(l => {
         if (sp && l.salesperson !== sp) return false;
-        if (st && l.taskStatus !== st) return false;
+        if (st && (l.taskStatus || 'Pending') !== st) return false;
+        if (resp && (l.responseType || '') !== resp) return false;
         if (q) {
-          const hay = [l.project, l.details, l.developer, l.address, l.contactName, l.contact, l.salesperson].join(' ').toLowerCase();
+          const hay = [l.project, l.details, l.developer, l.address, l.contactName, l.contact, l.salesperson, l.calledBy, l.responseType, l.remarks].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+    }
 
-      const container = document.getElementById('savedLeadsContainer');
-      if (!filtered.length) {
-        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm bg-white rounded-xl border border-slate-200">No saved leads match your filter.</div>`;
-        return;
-      }
+    function renderSavedLeads() {
+      const filtered = getFilteredLeads();
+      const cardsEl = document.getElementById('savedLeadsContainer');
+      const listEl = document.getElementById('savedLeadsListContainer');
 
-      container.innerHTML = filtered.map(l => `
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-          <div class="h-32 bg-slate-100 relative">
-            ${l.thumb ? `<img src="${l.thumb}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">No image</div>`}
-            <span class="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-800 shadow">${esc(l.taskStatus || 'Pending')}</span>
-          </div>
-          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-            <div class="space-y-1 text-xs">
-              <div class="font-bold text-slate-900 text-sm">${esc(l.project || 'Untitled Project')}</div>
-              ${l.developer ? `<div class="text-slate-600"><strong>Developer:</strong> ${esc(l.developer)}</div>` : ''}
-              ${l.status ? `<div class="text-slate-600"><strong>Stage:</strong> ${esc(l.status)}</div>` : ''}
-              ${l.contactName ? `<div class="text-slate-600"><strong>Contact:</strong> ${esc(l.contactName)} ${l.contact ? `(${esc(l.contact)})` : ''}</div>` : ''}
-              ${l.salesperson ? `<div class="text-blue-700 font-medium pt-1">Assigned to: ${esc(l.salesperson)}</div>` : ''}
-              <div class="text-[10px] text-slate-400 pt-1">${new Date(l.createdAt).toLocaleString()}</div>
+      if (currentViewMode === 'list') {
+        cardsEl.classList.add('hidden');
+        listEl.classList.remove('hidden');
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">No saved leads match your filter.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = `
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[10px]">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold">Project</th>
+                <th class="px-3 py-2.5 font-semibold">Developer</th>
+                <th class="px-3 py-2.5 font-semibold">Stage</th>
+                <th class="px-3 py-2.5 font-semibold">Contact</th>
+                <th class="px-3 py-2.5 font-semibold">Assigned To</th>
+                <th class="px-3 py-2.5 font-semibold">Called By</th>
+                <th class="px-3 py-2.5 font-semibold">Status</th>
+                <th class="px-3 py-2.5 font-semibold">Response &amp; Remarks</th>
+                <th class="px-3 py-2.5 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.map(l => `
+                <tr class="hover:bg-slate-50/70 align-top">
+                  <td class="px-3 py-2.5 font-semibold text-slate-900 min-w-[160px]">
+                    <div>${esc(l.project || 'Untitled Project')}</div>
+                    <div class="text-[10px] font-normal text-slate-400 mt-0.5">${new Date(l.createdAt).toLocaleDateString()}</div>
+                  </td>
+                  <td class="px-3 py-2.5 text-slate-700 min-w-[130px]">${esc(l.developer || '—')}</td>
+                  <td class="px-3 py-2.5 text-slate-600">${esc(l.status || '—')}</td>
+                  <td class="px-3 py-2.5 text-slate-700 min-w-[130px]">
+                    <div>${esc(l.contactName || '—')}</div>
+                    ${l.contact ? `<div class="text-[11px] text-slate-500">${esc(l.contact)}</div>` : ''}
+                  </td>
+                  <td class="px-3 py-2.5 text-blue-700 font-medium">${esc(l.salesperson || '—')}</td>
+                  <td class="px-3 py-2.5 text-slate-700">${esc(l.calledBy || '—')}</td>
+                  <td class="px-3 py-2.5 min-w-[115px]">
+                    <select onchange="handleStatusChange('${l.id}', this.value)" class="w-full text-[11px] px-1.5 py-1 border border-slate-200 rounded bg-white">
+                      <option value="Pending" ${(l.taskStatus || 'Pending') === 'Pending' ? 'selected' : ''}>Pending</option>
+                      <option value="Contacted" ${l.taskStatus === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                      <option value="Completed" ${l.taskStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5 min-w-[170px] max-w-[260px]">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${l.responseType ? responseBadgeHtml(l.responseType) : `<span class="text-slate-400">—</span>`}
+                      ${l.taskStatus === 'Contacted' ? `<button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline">Edit</button>` : ''}
+                    </div>
+                    ${l.remarks ? `<div class="text-[11px] text-slate-600 mt-1 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                  </td>
+                  <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+                    <button onclick="loadLeadIntoEditor('${l.id}')" class="px-2 py-1 bg-slate-900 text-white rounded hover:bg-slate-800 text-[11px]">Load</button>
+                    <button onclick="emailSingleLead('${l.id}')" class="px-2 py-1 border border-slate-300 text-slate-700 rounded hover:bg-slate-50 text-[11px]">Email</button>
+                    <button onclick="deleteLead('${l.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-[11px]">Del</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        listEl.classList.add('hidden');
+        cardsEl.classList.remove('hidden');
+
+        if (!filtered.length) {
+          cardsEl.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm bg-white rounded-xl border border-slate-200">No saved leads match your filter.</div>`;
+          return;
+        }
+
+        cardsEl.innerHTML = filtered.map(l => `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="h-32 bg-slate-100 relative">
+              ${l.thumb ? `<img src="${l.thumb}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">No image</div>`}
+              <span class="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-800 shadow">${esc(l.taskStatus || 'Pending')}</span>
             </div>
-            <div class="pt-2 border-t border-slate-100 space-y-2">
-              <select onchange="updateTaskStatus('${l.id}', this.value)" class="w-full text-xs px-2 py-1 border border-slate-200 rounded bg-slate-50">
-                <option value="Pending" ${l.taskStatus === 'Pending' ? 'selected' : ''}>Pending</option>
-                <option value="Contacted" ${l.taskStatus === 'Contacted' ? 'selected' : ''}>Contacted</option>
-                <option value="Completed" ${l.taskStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-              </select>
-              <div class="flex items-center gap-1.5 text-xs">
-                <button onclick="loadLeadIntoEditor('${l.id}')" class="flex-1 py-1 bg-slate-900 text-white rounded hover:bg-slate-800">Load</button>
-                <button onclick="emailSingleLead('${l.id}')" class="flex-1 py-1 border border-slate-300 text-slate-700 rounded hover:bg-slate-50">Email</button>
-                <button onclick="deleteLead('${l.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded">Delete</button>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-1 text-xs">
+                <div class="font-bold text-slate-900 text-sm">${esc(l.project || 'Untitled Project')}</div>
+                ${l.developer ? `<div class="text-slate-600"><strong>Developer:</strong> ${esc(l.developer)}</div>` : ''}
+                ${l.status ? `<div class="text-slate-600"><strong>Stage:</strong> ${esc(l.status)}</div>` : ''}
+                ${l.contactName ? `<div class="text-slate-600"><strong>Contact:</strong> ${esc(l.contactName)} ${l.contact ? `(${esc(l.contact)})` : ''}</div>` : ''}
+                ${l.salesperson ? `<div class="text-blue-700 font-medium pt-1">Assigned to: ${esc(l.salesperson)}</div>` : ''}
+                ${l.calledBy ? `<div class="text-slate-700 font-medium">Called by: ${esc(l.calledBy)}</div>` : ''}
+                ${(l.responseType || l.remarks) ? `
+                  <div class="mt-2 p-2 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      ${l.responseType ? responseBadgeHtml(l.responseType) : '<span class="text-[10px] text-slate-400">No response set</span>'}
+                      <button onclick="openContactModal('${l.id}')" class="text-[10px] text-blue-600 hover:underline font-medium">Edit</button>
+                    </div>
+                    ${l.remarks ? `<div class="text-[11px] text-slate-600 whitespace-pre-wrap">${esc(l.remarks)}</div>` : ''}
+                  </div>
+                ` : ''}
+                <div class="text-[10px] text-slate-400 pt-1">${new Date(l.createdAt).toLocaleString()}</div>
+              </div>
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <select onchange="handleStatusChange('${l.id}', this.value)" class="w-full text-xs px-2 py-1 border border-slate-200 rounded bg-slate-50">
+                  <option value="Pending" ${(l.taskStatus || 'Pending') === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="Contacted" ${l.taskStatus === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                  <option value="Completed" ${l.taskStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+                <div class="flex items-center gap-1.5 text-xs">
+                  <button onclick="loadLeadIntoEditor('${l.id}')" class="flex-1 py-1 bg-slate-900 text-white rounded hover:bg-slate-800">Load</button>
+                  <button onclick="emailSingleLead('${l.id}')" class="flex-1 py-1 border border-slate-300 text-slate-700 rounded hover:bg-slate-50">Email</button>
+                  <button onclick="deleteLead('${l.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded">Delete</button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      `).join('');
+        `).join('');
+      }
     }
 
-    function updateTaskStatus(id, status) {
+    // Status change & Contacted details modal
+    function handleStatusChange(id, newStatus) {
+      if (newStatus === 'Contacted') {
+        openContactModal(id);
+        return;
+      }
       const item = savedLeads.find(l => l.id === id);
       if (item) {
-        item.taskStatus = status;
+        item.taskStatus = newStatus;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+        renderSavedLeads();
         showToast('Task status updated');
       }
+    }
+
+    function openContactModal(id) {
+      const item = savedLeads.find(l => l.id === id);
+      if (!item) return;
+      activeContactLeadId = id;
+      document.getElementById('contactModalProject').textContent = item.project || 'Untitled Project';
+      document.getElementById('contactModalCalledBy').value = item.calledBy || item.salesperson || '';
+      document.getElementById('contactModalRemarks').value = item.remarks || '';
+      selectResponseType(item.responseType || '');
+      document.getElementById('contactModal').classList.remove('hidden');
+    }
+
+    function closeContactModal() {
+      document.getElementById('contactModal').classList.add('hidden');
+      activeContactLeadId = null;
+      renderSavedLeads(); // reset dropdown if cancelled
+    }
+
+    function selectResponseType(type) {
+      selectedResponseType = type;
+      const styles = {
+        Positive: ['border-emerald-500 bg-emerald-50 text-emerald-800', 'border-slate-200 bg-white text-slate-700 hover:bg-emerald-50'],
+        Neutral: ['border-amber-500 bg-amber-50 text-amber-800', 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50'],
+        Negative: ['border-red-500 bg-red-50 text-red-800', 'border-slate-200 bg-white text-slate-700 hover:bg-red-50']
+      };
+      ['Positive', 'Neutral', 'Negative'].forEach(k => {
+        const btn = document.getElementById('resp' + k + 'Btn');
+        const cls = k === type ? styles[k][0] : styles[k][1];
+        btn.className = `py-2 text-xs font-semibold rounded-lg border transition ${cls}`;
+      });
+    }
+
+    function saveContactDetails() {
+      const item = savedLeads.find(l => l.id === activeContactLeadId);
+      if (!item) return;
+      if (!selectedResponseType) {
+        showToast('Please select Positive, Neutral, or Negative');
+        return;
+      }
+      item.taskStatus = 'Contacted';
+      item.responseType = selectedResponseType;
+      item.calledBy = document.getElementById('contactModalCalledBy').value.trim();
+      item.remarks = document.getElementById('contactModalRemarks').value.trim();
+      item.updatedAt = new Date().toISOString();
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
+      refreshPeopleOptions();
+      document.getElementById('contactModal').classList.add('hidden');
+      activeContactLeadId = null;
+      renderSavedLeads();
+      showToast('Contacted details saved');
     }
 
     function loadLeadIntoEditor(id) {
@@ -769,6 +1019,7 @@
       document.getElementById('fieldDesignation').value = l.designation || '';
       document.getElementById('fieldContact').value = l.contact || '';
       document.getElementById('fieldSalesperson').value = l.salesperson || '';
+      document.getElementById('fieldCalledBy').value = l.calledBy || '';
       document.getElementById('showSalespersonOnCard').checked = !!l.showSalesperson;
       if (l.thumb) {
         setImageFromDataUrl(l.thumb, false);
@@ -784,8 +1035,40 @@
       savedLeads = savedLeads.filter(l => l.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
       updateSavedBadge();
-      refreshSalespersonOptions();
+      refreshPeopleOptions();
       renderSavedLeads();
+    }
+
+    // Export all details to Excel (.xlsx)
+    function downloadExcel() {
+      if (!savedLeads.length) {
+        showToast('No saved leads to export');
+        return;
+      }
+      const rows = savedLeads.map((l, idx) => ({
+        'Sl No': idx + 1,
+        'Saved Date': l.createdAt ? new Date(l.createdAt).toLocaleString() : '',
+        'Project': l.project || '',
+        'Project Details': l.details || '',
+        'Current Stage': l.status || '',
+        'Developer Name': l.developer || '',
+        'Developer Address': l.address || '',
+        'Contact Person Name': l.contactName || '',
+        'Designation': l.designation || '',
+        'Contact': l.contact || '',
+        'Assigned To': l.salesperson || '',
+        'Called By': l.calledBy || '',
+        'Task Status': l.taskStatus || 'Pending',
+        'Response Type': l.responseType || '',
+        'Remarks': l.remarks || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Saved Leads');
+      const filename = `project-leads-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast('Excel downloaded');
     }
 
     function openStorageModal() {
@@ -810,16 +1093,6 @@
       window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
     }
 
-    function emailAllLeads() {
-      if (!savedLeads.length) return showToast('No leads to email');
-      const to = settings.email || '';
-      const subject = encodeURIComponent(`Saved Project Leads (${savedLeads.length})`);
-      const bodyText = savedLeads.map((l, i) =>
-        `${i + 1}. ${l.project || 'Untitled'} | ${l.status || '-'} | Dev: ${l.developer || '-'} | Assigned: ${l.salesperson || '-'} | Task: ${l.taskStatus || 'Pending'}`
-      ).join('\n');
-      window.location.href = `mailto:${to}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
-    }
-
     function exportJSON() {
       const blob = new Blob([JSON.stringify(savedLeads, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -839,7 +1112,7 @@
             savedLeads = data;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLeads));
             updateSavedBadge();
-            refreshSalespersonOptions();
+            refreshPeopleOptions();
             renderSavedLeads();
             showToast(`Imported ${data.length} leads`);
           }
@@ -855,12 +1128,13 @@
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var data = JSON.parse(e.postData.contents);
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Date", "Project", "Details", "Status", "Developer", "Address", "Contact Name", "Designation", "Contact", "Salesperson", "Task Status"]);
+    sheet.appendRow(["Date", "Project", "Details", "Status", "Developer", "Address", "Contact Name", "Designation", "Contact", "Salesperson", "Called By", "Task Status", "Response Type", "Remarks"]);
   }
   sheet.appendRow([
     new Date(), data.project || "", data.details || "", data.status || "",
     data.developer || "", data.address || "", data.contactName || "",
-    data.designation || "", data.contact || "", data.salesperson || "", data.taskStatus || "Pending"
+    data.designation || "", data.contact || "", data.salesperson || "",
+    data.calledBy || "", data.taskStatus || "Pending", data.responseType || "", data.remarks || ""
   ]);
   return ContentService.createTextOutput("OK");
 }`;
